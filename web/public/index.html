@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5ef">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/styles.css">
+  <title>MapDocket · Property screening</title>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-inner">
+      <a class="brand" href="/" aria-label="MapDocket home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>MapDocket</span>
+      </a>
+      <div class="actions">
+        <button id="sources-button" class="quiet-button" type="button" disabled>Data sources</button>
+        <a id="export-report" class="quiet-button" href="/download/mapdocket-report.geojson" download hidden>
+          <span class="download-icon" aria-hidden="true"></span> Export GeoJSON
+        </a>
+        <button id="new-screening" class="export-button" type="button" hidden><span aria-hidden="true">+</span> New screening</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="introduction" aria-labelledby="site-title">
+      <p class="location"><span class="location-pin" aria-hidden="true"></span><span id="site-location">Pasig City</span></p>
+      <h1 id="site-title" tabindex="-1">Screen a property</h1>
+      <p class="intro-copy" id="site-summary">Check mapped roads and waterways near a property outline.</p>
+    </section>
+
+    <p id="loading-status" class="loading-status" role="status">Loading the Pasig map…</p>
+    <div id="dashboard" data-screen="workspace" hidden>
+      <dl id="screening-summary" class="metrics" aria-label="Screening summary" hidden>
+        <div class="metric">
+          <dt><span class="metric-icon radius-icon" aria-hidden="true"></span><label for="metric-radius">Search radius <span class="visually-hidden">in meters</span></label></dt>
+          <dd>
+            <form id="radius-form" class="radius-controls">
+              <span class="radius-input">
+                <input id="metric-radius" type="number" step="1" required aria-describedby="radius-status">
+                <span aria-hidden="true">m</span>
+              </span>
+              <button id="apply-radius" class="fit-button" type="submit">Apply</button>
+            </form>
+            <p id="radius-status" class="radius-status" role="status"></p>
+          </dd>
+        </div>
+        <div class="metric">
+          <dt><span class="metric-icon road-icon" aria-hidden="true"></span>Road segments</dt>
+          <dd id="metric-roads"></dd>
+        </div>
+        <div class="metric">
+          <dt><span class="metric-icon water-icon" aria-hidden="true">≈</span>Waterway segments</dt>
+          <dd id="metric-waterways"></dd>
+        </div>
+        <div class="metric">
+          <dt><span class="metric-icon date-icon" aria-hidden="true"></span>Data snapshot</dt>
+          <dd id="metric-date"></dd>
+        </div>
+      </dl>
+
+      <div class="screening-layout">
+        <section class="map-card" aria-labelledby="map-title">
+          <div class="map-header">
+            <div>
+              <h2 id="map-title">Pasig map</h2>
+              <p id="map-instructions">Zoom in to locate a property.</p>
+            </div>
+            <div class="map-fit-controls">
+              <button class="fit-button" id="fit-city" type="button">Fit Pasig</button>
+              <button class="fit-button" id="fit-map" type="button" hidden><span class="fit-icon" aria-hidden="true"></span> Fit site</button>
+            </div>
+          </div>
+          <div id="map-stage" class="map-stage">
+            <canvas id="site-map" aria-label="Map of the site and surrounding roads and waterways. A keyboard-accessible list of findings follows the map."></canvas>
+            <div class="north" aria-label="North is up"><span>N</span><i aria-hidden="true"></i></div>
+            <div class="zoom-controls" aria-label="Map zoom">
+              <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+              <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+            </div>
+            <div id="scale" class="map-scale"><span></span></div>
+            <a class="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+          </div>
+          <ul class="legend" aria-label="Map legend">
+            <li><span class="legend-site"></span>Site outline</li>
+            <li><span class="legend-city"></span>Pasig boundary</li>
+            <li><span class="legend-road"></span>Road</li>
+            <li><span class="legend-water"></span>Waterway</li>
+            <li><span class="legend-selected"></span>Selection</li>
+          </ul>
+        </section>
+
+        <section id="start-screening" class="start-card" aria-labelledby="start-title">
+          <div id="start-options">
+            <h2 id="start-title">Start a screening</h2>
+            <p>Draw a site outline on the map or upload one you already have.</p>
+            <div class="start-actions">
+              <button id="begin-drawing" class="export-button" type="button"><span class="fit-icon" aria-hidden="true"></span> Draw on map</button>
+              <button id="upload-outline" class="quiet-button" type="button">Upload GeoJSON</button>
+            </div>
+            <div class="demo-option">
+              <h3>Demo site</h3>
+              <button id="open-demo" class="demo-site" type="button">
+                <span><strong>Maybunga Rainforest Park</strong><small>View the sample screening</small></span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <p id="demo-status" role="status"></p>
+            </div>
+          </div>
+          <div id="drawing-options" hidden>
+            <h2 id="drawing-title" tabindex="-1">Draw a site outline</h2>
+            <p>Zoom in, then click each corner in order. Drag to move the map. Choose Finish outline when you’re done.</p>
+            <p id="drawing-status" class="drawing-status" role="status"></p>
+            <div class="start-actions">
+              <button id="finish-drawing" class="export-button" type="button" disabled>Finish outline</button>
+              <button id="undo-drawing" class="quiet-button" type="button" disabled>Undo point</button>
+              <button id="cancel-drawing" class="text-button" type="button">Cancel drawing</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="report-findings" class="findings-card" aria-labelledby="findings-title" hidden>
+          <div class="findings-heading">
+            <h2 id="findings-title">Findings</h2>
+            <span id="finding-count" class="finding-count" aria-live="polite"></span>
+          </div>
+          <div class="filter-panel">
+            <div class="filters" role="group" aria-label="Filter findings by feature type">
+              <button type="button" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" data-filter="road" aria-pressed="false">Roads</button>
+              <button type="button" data-filter="waterway" aria-pressed="false">Waterways</button>
+            </div>
+            <div class="search-row">
+              <label class="search">
+                <span class="search-icon" aria-hidden="true"></span>
+                <input id="findings-search" type="search" placeholder="Search findings" aria-label="Search findings">
+              </label>
+              <select id="findings-sort" aria-label="Sort findings">
+                <option value="named">Named first</option>
+                <option value="nearest">Nearest first</option>
+              </select>
+            </div>
+          </div>
+          <div id="selected-feature" class="selected-feature" aria-live="polite"></div>
+          <ul id="findings-list" class="findings-list" aria-label="Mapped findings"></ul>
+        </section>
+      </div>
+
+      <footer class="scope-note">
+        <span class="info-icon" aria-hidden="true">i</span>
+        <p>Distances are measured to the site outline. Confirm surveyed boundaries and access separately.</p>
+      </footer>
+    </div>
+  </main>
+
+  <dialog id="sources-dialog" aria-labelledby="sources-title">
+    <form method="dialog" class="dialog-header">
+      <h2 id="sources-title">Data sources</h2>
+      <button type="submit" class="dialog-close" aria-label="Close data sources">×</button>
+    </form>
+    <div id="sources-content"></div>
+  </dialog>
+
+  <dialog id="intake-dialog" class="intake-dialog" aria-labelledby="intake-title">
+    <header class="dialog-header intake-header">
+      <div>
+        <h2 id="intake-title">New property</h2>
+        <p id="intake-description">Preview a property within Pasig City before screening nearby roads and waterways.</p>
+      </div>
+      <button id="close-intake" class="dialog-close" type="button" aria-label="Close property intake">×</button>
+    </header>
+    <form id="intake-form">
+      <div class="intake-columns">
+        <div class="intake-fields">
+          <label for="property-name">Property name</label>
+          <input id="property-name" type="text" maxlength="100" required placeholder="e.g. Boating Lagoon" autocomplete="off">
+          <label for="boundary-source">Boundary source</label>
+          <input id="boundary-source" type="text" maxlength="160" required placeholder="e.g. Survey plan reference" autocomplete="off">
+          <label for="intake-radius">Search radius (m)</label>
+          <input id="intake-radius" type="number" step="1" required aria-describedby="intake-radius-help">
+          <p id="intake-radius-help" class="field-help radius-help"></p>
+          <div id="file-options" class="intake-file-options">
+            <label for="outline-file">GeoJSON outline</label>
+            <input id="outline-file" type="file" accept=".geojson,.json,application/geo+json,application/json" aria-describedby="outline-help">
+            <p id="outline-help" class="field-help">One 2D polygon in WGS 84, up to 120 KiB.</p>
+            <button class="text-button sample-outline" data-outline="/api/lagoon-outline" type="button">Use the boating lagoon sample</button>
+            <button class="text-button sample-outline" data-outline="/api/city-hall-outline" type="button">Use the City Hall sample</button>
+          </div>
+        </div>
+        <section class="intake-preview" aria-label="Outline preview">
+          <div id="preview-placeholder" class="preview-placeholder">
+            <span class="preview-symbol" aria-hidden="true"></span>
+            <p>Outline preview</p>
+            <small id="preview-prompt">Upload a file or try a public sample.</small>
+          </div>
+          <div id="preview-map-wrap" class="preview-map-wrap" hidden>
+            <canvas id="preview-map" aria-label="Preview of the proposed site outline"></canvas>
+            <div id="preview-scale" class="map-scale"><span></span></div>
+            <a class="attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+          </div>
+        </section>
+      </div>
+      <footer class="intake-footer">
+        <p id="intake-status" class="intake-status" role="status" aria-live="polite">The search area can extend beyond Pasig City.</p>
+        <div class="intake-actions">
+          <button id="back-to-drawing" class="text-button" type="button" hidden>Back to drawing</button>
+          <button id="preview-outline" class="quiet-button" type="submit">Preview outline</button>
+          <button id="screen-outline" class="export-button" type="button" disabled>Run screening</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>

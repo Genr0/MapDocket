@@ -1,0 +1,35 @@
+{
+  "type": "Feature",
+  "properties": {
+    "name": "Temporary Pasig City Hall",
+    "boundary_source": "OpenStreetMap way 1336852682",
+    "source_url": "https://www.openstreetmap.org/way/1336852682"
+  },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          121.0858802,
+          14.5921004
+        ],
+        [
+          121.0858558,
+          14.5926409
+        ],
+        [
+          121.086459,
+          14.592661
+        ],
+        [
+          121.0864959,
+          14.5921267
+        ],
+        [
+          121.0858802,
+          14.5921004
+        ]
+      ]
+    ]
+  }
+}
